@@ -10,7 +10,7 @@ import java.util.List;
  * (Use Cases 1-4). Extends Tobey's read-only EventDataAccessInterface so that
  * a single data access class (implemented by Teng) owns all activity storage.
  *
- * One-time activities have a date in "YYYY-MM-DD" format.
+ * <p>One-time activities have a date in "YYYY-MM-DD" format.
  * Recurring activities have an empty date ("") and are stored in the
  * RecurringRoutine of each day of the week they repeat on.
  */
