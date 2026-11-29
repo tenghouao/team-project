@@ -1,13 +1,17 @@
 package data_access;
 
 import entity.Activity;
+import entity.City;
 import entity.RecurringRoutine;
 import use_case.activity.ActivityDataAccessInterface;
-import org.json.*;
+import org.json.JSONObject;
+import org.json.JSONArray;
+import org.json.JSONException;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 public class ActivityDataAccess implements ActivityDataAccessInterface {
@@ -22,6 +26,22 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
 
     private static void saveActivities(JSONArray activitiesJSON) throws IOException {
         Files.writeString(FILE_PATH, activitiesJSON.toString(4));
+    }
+
+    private static Activity JSONtoActivity(JSONObject activityJSON) {
+        City city = null;
+        if (activityJSON.has("city") && !activityJSON.isNull("city")) {
+            city = City.fromString(activityJSON.getString("city"));
+        }
+
+        return new Activity(activityJSON.getString("id"),
+                            activityJSON.getString("name"),
+                            activityJSON.getString("category"),
+                            activityJSON.getBoolean("fixed"),
+                            activityJSON.getInt("fixedStartHour"),
+                            activityJSON.getInt("durationHours"),
+                            activityJSON.getString("date"),
+                            city);
     }
 
     /**
@@ -117,7 +137,22 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
      */
     @Override
     public boolean deleteActivityById(String activityId) {
-        return false;
+        try {
+            JSONArray activitiesJSON = loadActivities();
+            for (int i = 0; i < activitiesJSON.length(); i++) {
+                JSONObject activityJSON = activitiesJSON.getJSONObject(i);
+
+                if (activityId.equals(activityJSON.get("id"))) {
+                    activitiesJSON.remove(i);
+                    saveActivities(activitiesJSON);
+                    return true;
+                }
+            }
+
+            return false;
+        } catch (IOException | JSONException e) {
+            return false;
+        }
     }
 
     /**
@@ -128,7 +163,20 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
      */
     @Override
     public Activity getActivityById(String activityId) {
-        return null;
+        try {
+            JSONArray activitiesJSON = loadActivities();
+            for (int i = 0; i < activitiesJSON.length(); i++) {
+                JSONObject activityJSON = activitiesJSON.getJSONObject(i);
+
+                if (activityId.equals(activityJSON.get("id"))) {
+                    return JSONtoActivity(activityJSON);
+                }
+            }
+
+            return null;
+        } catch (IOException | JSONException e) {
+            return null;
+        }
     }
 
     /**
@@ -139,7 +187,22 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
      */
     @Override
     public List<Activity> getAllOneTimeActivities() {
-        return List.of();
+        List<Activity> activities = new ArrayList<>();
+
+        try {
+            JSONArray activitiesJSON = loadActivities();
+            for (int i = 0; i < activitiesJSON.length(); i++) {
+                JSONObject activityJSON = activitiesJSON.getJSONObject(i);
+
+                if (!activityJSON.getString("date").isEmpty()) {
+                    activities.add(JSONtoActivity(activityJSON));
+                }
+            }
+
+            return activities;
+        } catch (IOException | JSONException e) {
+            return activities;
+        }
     }
 
     /**
@@ -150,7 +213,26 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
      */
     @Override
     public List<String> getRecurringDays(String activityId) {
-        return List.of();
+        List<String> daysOfWeek = new ArrayList<>();
+
+        try {
+            JSONArray activitiesJSON = loadActivities();
+            for (int i = 0; i < activitiesJSON.length(); i++) {
+                JSONObject activityJSON = activitiesJSON.getJSONObject(i);
+
+                if (activityId.equals(activityJSON.get("id")) && activityJSON.has("daysOfWeek")) {
+                    for (Object day: activityJSON.getJSONArray("daysOfWeek").toList()) {
+                        daysOfWeek.add(day.toString());
+                    }
+
+                    return daysOfWeek;
+                }
+            }
+
+            return daysOfWeek;
+        } catch (IOException | JSONException e) {
+            return daysOfWeek;
+        }
     }
 
     /**
@@ -161,7 +243,30 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
      */
     @Override
     public RecurringRoutine getRoutineByDay(String dayOfWeek) {
-        return null;
+        List<Activity> activities = new ArrayList<>();
+
+        try {
+            JSONArray activitiesJSON = loadActivities();
+            for (int i = 0; i < activitiesJSON.length(); i++) {
+                JSONObject activityJSON = activitiesJSON.getJSONObject(i);
+
+                if (activityJSON.has("daysOfWeek")) {
+                    for (Object day: activityJSON.getJSONArray("daysOfWeek").toList()) {
+                        if (day.toString().equals(dayOfWeek)) {
+                            activities.add(JSONtoActivity(activityJSON));
+                        };
+                    }
+                }
+            }
+
+            if (activities.isEmpty()) {
+                return null;
+            }
+
+            return new RecurringRoutine(dayOfWeek, activities);
+        } catch (IOException | JSONException e) {
+            return null;
+        }
     }
 
     /**
@@ -172,6 +277,21 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
      */
     @Override
     public List<Activity> getEventsByDate(String date) {
-        return List.of();
+        List<Activity> activities = new ArrayList<>();
+
+        try {
+            JSONArray activitiesJSON = loadActivities();
+            for (int i = 0; i < activitiesJSON.length(); i++) {
+                JSONObject activityJSON = activitiesJSON.getJSONObject(i);
+
+                if (activityJSON.getString("date").equals(date)) {
+                    activities.add(JSONtoActivity(activityJSON));
+                }
+            }
+
+            return activities;
+        } catch (IOException | JSONException e) {
+            return activities;
+        }
     }
 }
