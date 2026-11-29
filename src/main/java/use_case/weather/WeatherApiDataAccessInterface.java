@@ -6,7 +6,7 @@ import entity.WeatherData;
 /**
  * Data access interface for fetching live daily weather forecasts from an external API.
  */
-public interface WeatherAPIDataAccessInterface {
+public interface WeatherApiDataAccessInterface {
 
     /**
      * Fetches daily weather metrics from an external weather service for a city and date.
