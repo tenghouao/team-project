@@ -5,9 +5,24 @@ import entity.RecurringRoutine;
 import use_case.activity.ActivityDataAccessInterface;
 import org.json.*;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 public class ActivityDataAccess implements ActivityDataAccessInterface {
+    private static final Path FILE_PATH = Path.of("src/main/java/data_access/data/Activities.json");
+
+    private static JSONArray loadActivities() throws IOException, JSONException {
+        if (Files.exists(FILE_PATH) && Files.size(FILE_PATH) > 0) {
+            return new JSONArray(Files.readString(FILE_PATH));
+        }
+        return new JSONArray();
+    }
+
+    private static void saveActivities(JSONArray activitiesJSON) throws IOException {
+        Files.writeString(FILE_PATH, activitiesJSON.toString(4));
+    }
 
     /**
      * Saves a new one-time activity (Use Case 1).
@@ -17,7 +32,19 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
      */
     @Override
     public boolean saveActivity(Activity activity) {
-        return false;
+        if (activity.getDate().isEmpty()) {return false;}
+
+        try {
+            JSONObject activityJSON = new JSONObject(activity);
+
+            JSONArray activitiesJSON = loadActivities();
+            activitiesJSON.put(activityJSON);
+            saveActivities(activitiesJSON);
+
+            return true;
+        } catch (IOException | JSONException e) {
+            return false;
+        }
     }
 
     /**
@@ -30,7 +57,20 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
      */
     @Override
     public boolean saveRecurringActivity(Activity activity, List<String> daysOfWeek) {
-        return false;
+        if (!activity.getDate().isEmpty()) {return false;}
+
+        try {
+            JSONObject activityJSON = new JSONObject(activity);
+            activityJSON.put("daysOfWeek", new JSONArray(daysOfWeek));
+
+            JSONArray activitiesJSON = loadActivities();
+            activitiesJSON.put(activityJSON);
+            saveActivities(activitiesJSON);
+
+            return true;
+        } catch (IOException | JSONException e) {
+            return false;
+        }
     }
 
     /**
@@ -45,7 +85,27 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
      */
     @Override
     public boolean updateActivity(Activity activity, List<String> daysOfWeek) {
-        return false;
+        try {
+            JSONArray activitiesJSON = loadActivities();
+            for (int i = 0; i < activitiesJSON.length(); i++) {
+                JSONObject activityJSON = activitiesJSON.getJSONObject(i);
+
+                if (activity.getId().equals(activityJSON.get("id"))) {
+                    JSONObject updatedActivityJSON = new JSONObject(activity);
+                    if (!daysOfWeek.isEmpty()) {
+                        updatedActivityJSON.put("daysOfWeek", new JSONArray(daysOfWeek));
+                    }
+
+                    activitiesJSON.put(i, updatedActivityJSON);
+                    saveActivities(activitiesJSON);
+                    return true;
+                }
+            }
+
+            return false;
+        } catch (IOException | JSONException e) {
+            return false;
+        }
     }
 
     /**
