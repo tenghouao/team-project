@@ -29,25 +29,25 @@ public class ScheduleInteractor implements ScheduleInputBoundary {
 
     private static final int HOURS_IN_DAY = 24;
 
-    private final EventDataAccessInterface eventDAO;
-    private final WeatherLocalDataAccessInterface weatherLocalDAO;
+    private final EventDataAccessInterface eventDao;
+    private final WeatherLocalDataAccessInterface weatherLocalDao;
     private final ScheduleOutputBoundary schedulePresenter;
     private final WeatherScoreCalculator scoreCalculator;
 
     /**
      * Constructs a ScheduleInteractor with its required dependencies.
      *
-     * @param eventDAO          the data access interface for recurring and one-time events
-     * @param weatherLocalDAO   the local weather cache data access interface
+     * @param eventDao          the data access interface for recurring and one-time events
+     * @param weatherLocalDao   the local weather cache data access interface
      * @param schedulePresenter the output boundary presenter
      * @param scoreCalculator   the calculator used to score outdoor suitability
      */
-    public ScheduleInteractor(EventDataAccessInterface eventDAO,
-                              WeatherLocalDataAccessInterface weatherLocalDAO,
+    public ScheduleInteractor(EventDataAccessInterface eventDao,
+                              WeatherLocalDataAccessInterface weatherLocalDao,
                               ScheduleOutputBoundary schedulePresenter,
                               WeatherScoreCalculator scoreCalculator) {
-        this.eventDAO = eventDAO;
-        this.weatherLocalDAO = weatherLocalDAO;
+        this.eventDao = eventDao;
+        this.weatherLocalDao = weatherLocalDao;
         this.schedulePresenter = schedulePresenter;
         this.scoreCalculator = scoreCalculator;
     }
@@ -77,12 +77,12 @@ public class ScheduleInteractor implements ScheduleInputBoundary {
         // Step 1: Collect both recurring routine activities and date-specific one-time events
         List<Activity> allActivities = new ArrayList<>();
 
-        RecurringRoutine routine = eventDAO.getRoutineByDay(dayOfWeek);
+        RecurringRoutine routine = eventDao.getRoutineByDay(dayOfWeek);
         if (routine != null) {
             allActivities.addAll(routine.getActivities());
         }
 
-        List<Activity> oneTimeEvents = eventDAO.getEventsByDate(date);
+        List<Activity> oneTimeEvents = eventDao.getEventsByDate(date);
         if (oneTimeEvents != null) {
             allActivities.addAll(oneTimeEvents);
         }
@@ -95,7 +95,7 @@ public class ScheduleInteractor implements ScheduleInputBoundary {
         }
 
         // Step 2: Load cached weather; fall back safely to indoor-only mode if unavailable
-        WeatherData weatherData = weatherLocalDAO.getSavedWeather(city, date);
+        WeatherData weatherData = weatherLocalDao.getSavedWeather(city, date);
         boolean weatherAvailable = false;
         int score = 0;
         boolean outdoorAllowed = false;
