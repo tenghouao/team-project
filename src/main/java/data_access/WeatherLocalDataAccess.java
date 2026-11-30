@@ -21,11 +21,12 @@ public class WeatherLocalDataAccess implements WeatherLocalDataAccessInterface {
         return new JSONArray();
     }
 
-    private static void saveWeatherData(JSONArray weatherDataJSON) throws IOException {
-        Files.writeString(FILE_PATH, weatherDataJSON.toString(4));
+    private static void saveWeatherData(final JSONArray weatherDataJSON) throws IOException {
+        final int indentFactor = 4;
+        Files.writeString(FILE_PATH, weatherDataJSON.toString(indentFactor));
     }
 
-    private static WeatherData JSONtoWeatherData(JSONObject weatherDataJSON) {
+    private static WeatherData JSONtoWeatherData(final JSONObject weatherDataJSON) {
         return new WeatherData(weatherDataJSON.getString("date"),
                                City.fromString(weatherDataJSON.getString("city")),
                                weatherDataJSON.getDouble("temperature"),
@@ -42,14 +43,14 @@ public class WeatherLocalDataAccess implements WeatherLocalDataAccessInterface {
      * @return the cached WeatherData entity, or null if no local record exists
      */
     @Override
-    public WeatherData getSavedWeather(City city, String date) {
+    public WeatherData getSavedWeather(final City city, final String date) {
         try {
             JSONArray allWeatherDataJSON = loadWeatherData();
             for (int i = 0; i < allWeatherDataJSON.length(); i++) {
                 JSONObject weatherDataJSON = allWeatherDataJSON.getJSONObject(i);
 
-                if (date.equals(weatherDataJSON.getString("date")) &&
-                    City.fromString(weatherDataJSON.getString("city")).equals(city)) {
+                if (date.equals(weatherDataJSON.getString("date"))
+                    && City.fromString(weatherDataJSON.getString("city")).equals(city)) {
 
                     return JSONtoWeatherData(weatherDataJSON);
                 }
@@ -67,7 +68,7 @@ public class WeatherLocalDataAccess implements WeatherLocalDataAccessInterface {
      * @param weatherData the WeatherData entity to save
      */
     @Override
-    public void saveWeather(WeatherData weatherData) {
+    public void saveWeather(final WeatherData weatherData) {
         try {
             JSONObject updatedWeatherDataJSON = new JSONObject(weatherData);
 
@@ -75,8 +76,8 @@ public class WeatherLocalDataAccess implements WeatherLocalDataAccessInterface {
             for (int i = 0; i < allWeatherDataJSON.length(); i++) {
                 JSONObject weatherDataJSON = allWeatherDataJSON.getJSONObject(i);
 
-                if (weatherData.getDate().equals(weatherDataJSON.getString("date")) &&
-                    weatherData.getCity().equals(City.fromString(weatherDataJSON.getString("city")))) {
+                if (weatherData.getDate().equals(weatherDataJSON.getString("date"))
+                    && weatherData.getCity().equals(City.fromString(weatherDataJSON.getString("city")))) {
 
                     allWeatherDataJSON.put(i, updatedWeatherDataJSON);
                     saveWeatherData(allWeatherDataJSON);
@@ -86,6 +87,7 @@ public class WeatherLocalDataAccess implements WeatherLocalDataAccessInterface {
 
             allWeatherDataJSON.put(updatedWeatherDataJSON);
             saveWeatherData(allWeatherDataJSON);
-        } catch (IOException | JSONException e) {}
+        } catch (IOException | JSONException e) {
+        }
     }
 }
