@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ActivityDataAccess implements ActivityDataAccessInterface {
-    private static final Path FILE_PATH = Path.of("src/main/java/data_access/data/Activities.json");
+    private static final Path FILE_PATH = Path.of("src/main/java/data_access/data/activities.json");
 
     private static JSONArray loadActivities() throws IOException, JSONException {
         if (Files.exists(FILE_PATH) && Files.size(FILE_PATH) > 0) {
@@ -110,7 +110,7 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
             for (int i = 0; i < activitiesJSON.length(); i++) {
                 JSONObject activityJSON = activitiesJSON.getJSONObject(i);
 
-                if (activity.getId().equals(activityJSON.get("id"))) {
+                if (activity.getId().equals(activityJSON.getString("id"))) {
                     JSONObject updatedActivityJSON = new JSONObject(activity);
                     if (!daysOfWeek.isEmpty()) {
                         updatedActivityJSON.put("daysOfWeek", new JSONArray(daysOfWeek));
@@ -142,7 +142,7 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
             for (int i = 0; i < activitiesJSON.length(); i++) {
                 JSONObject activityJSON = activitiesJSON.getJSONObject(i);
 
-                if (activityId.equals(activityJSON.get("id"))) {
+                if (activityId.equals(activityJSON.getString("id"))) {
                     activitiesJSON.remove(i);
                     saveActivities(activitiesJSON);
                     return true;
@@ -168,7 +168,7 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
             for (int i = 0; i < activitiesJSON.length(); i++) {
                 JSONObject activityJSON = activitiesJSON.getJSONObject(i);
 
-                if (activityId.equals(activityJSON.get("id"))) {
+                if (activityId.equals(activityJSON.getString("id"))) {
                     return JSONtoActivity(activityJSON);
                 }
             }
@@ -220,7 +220,7 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
             for (int i = 0; i < activitiesJSON.length(); i++) {
                 JSONObject activityJSON = activitiesJSON.getJSONObject(i);
 
-                if (activityId.equals(activityJSON.get("id")) && activityJSON.has("daysOfWeek")) {
+                if (activityId.equals(activityJSON.getString("id")) && activityJSON.has("daysOfWeek")) {
                     for (Object day: activityJSON.getJSONArray("daysOfWeek").toList()) {
                         daysOfWeek.add(day.toString());
                     }
