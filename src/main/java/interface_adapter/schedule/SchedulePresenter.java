@@ -86,6 +86,15 @@ public class SchedulePresenter implements WeatherOutputBoundary, ScheduleOutputB
         viewModel.firePropertyChanged(ScheduleViewModel.ERROR_PROPERTY);
     }
 
+    /** Publishes a UC6 failure without clearing the schedule panel. */
+    public void prepareWeatherFailure(String message) {
+        ScheduleState state = viewModel.getState();
+        state.setWeatherData(null);
+        state.setWeatherAvailable(false);
+        state.setErrorMessage(message);
+        viewModel.firePropertyChanged(ScheduleViewModel.WEATHER_ERROR_PROPERTY);
+    }
+
     private String buildWeatherSummary(WeatherOutputData outputData) {
         WeatherData weather = outputData.getWeatherData();
         String sourceTag;

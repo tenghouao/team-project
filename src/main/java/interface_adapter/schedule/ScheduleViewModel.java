@@ -21,6 +21,9 @@ public class ScheduleViewModel {
     /** Property event name fired when an error occurs. */
     public static final String ERROR_PROPERTY = "error";
 
+    /** Property event fired when the weather request fails. */
+    public static final String WEATHER_ERROR_PROPERTY = "weatherError";
+
     private final PropertyChangeSupport support;
     private ScheduleState state;
 
