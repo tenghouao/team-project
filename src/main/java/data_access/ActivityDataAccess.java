@@ -24,11 +24,12 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
         return new JSONArray();
     }
 
-    private static void saveActivities(JSONArray activitiesJSON) throws IOException {
-        Files.writeString(FILE_PATH, activitiesJSON.toString(4));
+    private static void saveActivities(final JSONArray activitiesJSON) throws IOException {
+        final int indentFactor = 4;
+        Files.writeString(FILE_PATH, activitiesJSON.toString(indentFactor));
     }
 
-    private static Activity JSONtoActivity(JSONObject activityJSON) {
+    private static Activity JSONtoActivity(final JSONObject activityJSON) {
         City city = null;
         if (activityJSON.has("city") && !activityJSON.isNull("city")) {
             city = City.fromString(activityJSON.getString("city"));
@@ -51,8 +52,10 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
      * @return true if the activity was saved, false if saving failed
      */
     @Override
-    public boolean saveActivity(Activity activity) {
-        if (activity.getDate().isEmpty()) {return false;}
+    public boolean saveActivity(final Activity activity) {
+        if (activity.getDate().isEmpty()) {
+            return false;
+        }
 
         try {
             JSONObject activityJSON = new JSONObject(activity);
@@ -76,8 +79,10 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
      * @return true if the activity was saved, false if saving failed
      */
     @Override
-    public boolean saveRecurringActivity(Activity activity, List<String> daysOfWeek) {
-        if (!activity.getDate().isEmpty()) {return false;}
+    public boolean saveRecurringActivity(final Activity activity, final List<String> daysOfWeek) {
+        if (!activity.getDate().isEmpty()) {
+            return false;
+        }
 
         try {
             JSONObject activityJSON = new JSONObject(activity);
@@ -104,7 +109,7 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
      * @return true if the activity was updated, false if updating failed
      */
     @Override
-    public boolean updateActivity(Activity activity, List<String> daysOfWeek) {
+    public boolean updateActivity(final Activity activity, final List<String> daysOfWeek) {
         try {
             JSONArray activitiesJSON = loadActivities();
             for (int i = 0; i < activitiesJSON.length(); i++) {
@@ -136,7 +141,7 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
      * @return true if the activity was deleted, false if deleting failed
      */
     @Override
-    public boolean deleteActivityById(String activityId) {
+    public boolean deleteActivityById(final String activityId) {
         try {
             JSONArray activitiesJSON = loadActivities();
             for (int i = 0; i < activitiesJSON.length(); i++) {
@@ -162,7 +167,7 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
      * @return the Activity, or null if no activity has this ID
      */
     @Override
-    public Activity getActivityById(String activityId) {
+    public Activity getActivityById(final String activityId) {
         try {
             JSONArray activitiesJSON = loadActivities();
             for (int i = 0; i < activitiesJSON.length(); i++) {
@@ -212,7 +217,7 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
      * @return lowercase day names, or an empty list if the activity is one-time or not found
      */
     @Override
-    public List<String> getRecurringDays(String activityId) {
+    public List<String> getRecurringDays(final String activityId) {
         List<String> daysOfWeek = new ArrayList<>();
 
         try {
@@ -242,7 +247,7 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
      * @return the RecurringRoutine for that day, or null if none exists
      */
     @Override
-    public RecurringRoutine getRoutineByDay(String dayOfWeek) {
+    public RecurringRoutine getRoutineByDay(final String dayOfWeek) {
         List<Activity> activities = new ArrayList<>();
 
         try {
@@ -254,7 +259,7 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
                     for (Object day: activityJSON.getJSONArray("daysOfWeek").toList()) {
                         if (day.toString().equals(dayOfWeek)) {
                             activities.add(JSONtoActivity(activityJSON));
-                        };
+                        }
                     }
                 }
             }
@@ -276,7 +281,7 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
      * @return a list of one-time Activity entities for that date, or an empty list if none
      */
     @Override
-    public List<Activity> getEventsByDate(String date) {
+    public List<Activity> getEventsByDate(final String date) {
         List<Activity> activities = new ArrayList<>();
 
         try {
