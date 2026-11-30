@@ -49,7 +49,7 @@ public class WeatherLocalDataAccess implements WeatherLocalDataAccessInterface {
                 JSONObject weatherDataJSON = allWeatherDataJSON.getJSONObject(i);
 
                 if (date.equals(weatherDataJSON.getString("date")) &&
-                    city.toString().equals(weatherDataJSON.getString("city"))) {
+                    City.fromString(weatherDataJSON.getString("city")).equals(city)) {
 
                     return JSONtoWeatherData(weatherDataJSON);
                 }
