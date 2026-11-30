@@ -2,7 +2,7 @@ package data_access;
 
 import entity.City;
 import entity.WeatherData;
-import use_case.weather.WeatherAPIDataAccessInterface;
+import use_case.weather.WeatherApiDataAccessInterface;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
  * Data Access Object that fetches real daily weather forecasts from Open-Meteo
  * using coordinates stored in the City enum and standard Java 8 networking classes.
  */
-public class OpenMeteoWeatherDAO implements WeatherAPIDataAccessInterface {
+public class OpenMeteoWeatherDao implements WeatherApiDataAccessInterface {
 
     private static final int TIMEOUT_MS = 5000;
     private static final int HTTP_OK = 200;
@@ -22,7 +22,7 @@ public class OpenMeteoWeatherDAO implements WeatherAPIDataAccessInterface {
     /**
      * Constructs an OpenMeteoWeatherDAO instance.
      */
-    public OpenMeteoWeatherDAO() {
+    public OpenMeteoWeatherDao() {
     }
 
     /**

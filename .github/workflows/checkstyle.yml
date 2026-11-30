@@ -1,0 +1,59 @@
+# Runs Checkstyle (rules in checkstyle.xml) on every push and pull request to main.
+# Each warning is shown as an annotation on the PR's "Files changed" tab,
+# and the full report is uploaded as a downloadable artifact.
+name: Checkstyle
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  checkstyle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Run Checkstyle
+        run: mvn -B checkstyle:check
+
+      - name: Show warnings on the PR
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import os, xml.etree.ElementTree as ET
+          path = "target/checkstyle-result.xml"
+          if not os.path.exists(path):
+              raise SystemExit(0)
+          root_dir = os.environ["GITHUB_WORKSPACE"] + "/"
+          count = 0
+          for f in ET.parse(path).getroot().iter("file"):
+              name = f.get("name").replace(root_dir, "")
+              for e in f.iter("error"):
+                  level = "error" if e.get("severity") == "error" else "warning"
+                  rule = e.get("source", "").split(".")[-1].replace("Check", "")
+                  msg = e.get("message", "").replace("%", "%25").replace("\n", " ")
+                  print(f"::{level} file={name},line={e.get('line')},col={e.get('column', 1)},"
+                        f"title=Checkstyle {rule}::{msg}")
+                  count += 1
+          print(f"Checkstyle found {count} issue(s).")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as s:
+              s.write(f"### Checkstyle: {count} issue(s)\nSee annotations on the Files changed tab.\n")
+          PY
+
+      - name: Upload Checkstyle report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkstyle-result
+          path: target/checkstyle-result.xml
+          if-no-files-found: ignore
