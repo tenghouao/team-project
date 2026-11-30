@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en-CA">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WeatherWise · Daily Planner</title>
+<style>
+    :root{font:16px/1.5 "Segoe UI",sans-serif;color:#182d2e;background:#f0f5f3;--green:#126450;--line:#dce7e2;--muted:#506762}
+    *{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button,input,select{min-height:42px;border-radius:10px;border:1px solid var(--line);padding:7px 12px;background:white;color:inherit}button{cursor:pointer;font-weight:650}button:hover{border-color:var(--green)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #38a88f;outline-offset:2px}.primary{background:var(--green);color:white;border-color:var(--green)}button:disabled{opacity:.6;cursor:wait}header{background:#fff;border-bottom:1px solid var(--line)}.bar,main{width:min(1210px,calc(100% - 36px));margin:auto}.bar{display:flex;align-items:center;justify-content:space-between;padding:15px 0;gap:12px;flex-wrap:wrap}.brand{font-size:22px;font-weight:800;letter-spacing:-.6px}.logo{display:inline-grid;place-items:center;width:39px;height:39px;border-radius:12px;background:#d6f1e5;color:var(--green);margin-right:9px}.search{display:flex;gap:7px;flex-wrap:wrap}.search input[type=search]{width:175px}main{padding:26px 0 50px}.hero{background:radial-gradient(ellipse at 82% 0%,#347465 0%,transparent 58%),linear-gradient(110deg,#103d39,#18594f);color:white;border-radius:22px;padding:25px 27px 20px;box-shadow:0 12px 26px #143d381a}h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,4vw,45px);line-height:1.2;letter-spacing:-1px}h2{font-size:22px}h3{font-size:16px}.hero-top,.section-head,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.hero-top{align-items:flex-start}.hero p{color:#e0f4ec;margin:7px 0 12px}.badge{font-size:13px;padding:4px 9px;border-radius:20px;background:#e6f5ee;color:#115d4b;white-space:nowrap}.hero .badge{background:#ffffff26;color:white}.hourly{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(79px,1fr);overflow-x:auto;gap:7px;padding:7px 0 11px}.hour{padding:8px 5px;text-align:center;background:#ffffff13;border-radius:11px;font-size:14px}.hour.good{background:#acebc940}.hour span{display:block}.hour .symbol{font-size:24px}.hour small{color:#e0f4ec}.grid{display:grid;grid-template-columns:minmax(300px, .88fr) minmax(0,1.35fr);gap:20px;margin-top:20px;align-items:start}.panel{background:white;padding:21px;border:1px solid var(--line);border-radius:18px}.muted{color:var(--muted);font-size:14px}.panel p{margin-top:5px}label{display:grid;gap:4px;font-size:14px;font-weight:650;min-width:0}input,select{width:100%;min-width:0}form.editor{display:grid;gap:11px;margin:15px 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}.actions{display:flex;gap:7px;flex-wrap:wrap}.week{display:flex;gap:7px;flex-wrap:wrap;margin:7px 0}.week label{display:flex;align-items:center;gap:3px}.week input{width:auto;min-height:auto}.tasks,.timeline{padding:0;margin:13px 0 0;list-style:none}.task,.slot{border-top:1px solid var(--line);padding:12px 0}.task button{font-size:14px;min-height:34px;padding:4px 8px}.slot{display:grid;grid-template-columns:104px 1fr;gap:10px}.time{font-size:15px;font-weight:750;padding-top:9px}.card{background:#f1f5f4;border-left:4px solid #779990;padding:10px 12px;border-radius:9px}.card.suggested{background:#e8f6ed;border-color:#339671}.box{margin-top:15px;padding:12px;border-radius:10px;background:#fff4d9;color:#654414}.empty{padding:14px 0}.error{color:#96341f}.footer{margin-top:14px}.section-head{align-items:flex-start;flex-wrap:wrap}[hidden]{display:none!important}@media(max-width:760px){.grid{grid-template-columns:1fr}.hero,.panel{padding:16px}.bar,main{width:calc(100% - 24px)}}@media(max-width:400px){.slot{grid-template-columns:1fr;gap:0}.search input[type=search]{width:145px}}
+    .search input[type=date]{width:145px}.search button{white-space:nowrap}.hourly:focus-visible{outline:2px solid #a6edd4;outline-offset:3px}
+</style>
+<header><div class="bar">
+    <div class="brand"><span class="logo" aria-hidden="true">☀</span>WeatherWise</div>
+    <form id="search" class="search" aria-label="Weather search">
+        <input id="city" type="search" aria-label="Search for a city" placeholder="Search for a city" value="Toronto" required>
+        <input id="day" type="date" aria-label="Plan date" required>
+        <button class="primary">Find Weather</button>
+    </form>
+</div></header>
+<main>
+    <section class="hero" aria-labelledby="title">
+        <div class="hero-top"><div><h1 id="title">Daily Planner</h1><p id="weatherTitle"></p></div><span class="badge" id="source"></span></div>
+        <div class="hourly" id="hourly" tabindex="0" aria-label="Hourly forecast. Scroll to see the full day."></div>
+        <p id="weatherStatus" role="status"></p>
+    </section>
+    <div class="grid">
+        <section class="panel" aria-labelledby="taskTitle">
+            <h2 id="taskTitle">To-Do List</h2>
+            <form id="editor" class="editor">
+                <label>Task name<input id="name" placeholder="e.g., Run in the park" maxlength="100" required></label>
+                <div class="two"><label>Activity type<select id="category"><option value="outdoor">Outdoor</option><option value="indoor">Indoor</option></select></label><label>Scheduling<select id="mode"><option value="flex">Flexible time</option><option value="fixed">Fixed time</option></select></label></div>
+                <div id="fixed" class="two" hidden><label>Start time<input id="start" type="time" value="10:00"></label><label>End time<input id="end" type="time" value="11:00"></label></div>
+                <div class="two"><label id="durationField">Duration (minutes)<input id="duration" type="number" value="60" min="1" max="1440" required></label><label>Location (optional)<input id="place" placeholder="City or venue" maxlength="100"></label></div>
+                <details id="options"><summary>Date and weekly repeat</summary><div class="two"><label>Activity date / first occurrence<input id="eventDay" type="date" required></label><label>Repeat until (optional)<input id="until" type="date"></label></div><div class="week" id="week"></div></details>
+                <div class="actions"><button id="save" class="primary">Add Task</button><button type="button" id="cancel" hidden>Cancel</button></div>
+                <p id="formStatus" class="error" role="status" hidden></p>
+            </form>
+            <h3 id="listTitle">Tasks for This Day</h3><ul id="tasks" class="tasks" aria-labelledby="listTitle"></ul>
+        </section>
+        <section class="panel" aria-labelledby="scheduleTitle">
+            <div class="section-head"><div><h2 id="scheduleTitle">Daily Schedule</h2><p class="muted" id="scheduleDate"></p></div><button class="primary" id="generate">Generate Schedule</button></div>
+            <p id="planStatus" class="muted" role="status"></p>
+            <ol class="timeline" id="timeline"></ol>
+            <div class="box" id="unscheduled" hidden><h3>Unscheduled Tasks</h3><ul id="unplaced"></ul></div>
+        </section>
+    </div>
+    <p class="muted footer">Weather data from <a href="https://open-meteo.com/">Open-Meteo</a>. Sample weather is for demonstration. Tasks are saved in this browser.</p>
+</main>
+<script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10);
+    const time = minute => String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
+    const minutes = value => {const [h,m]=value.split(':').map(Number);return h*60+m;};
+    const weekday = date => new Date(date+'T12:00:00Z').getUTCDay();
+    const dayLabel = date => new Intl.DateTimeFormat('en-CA',{month:'long',day:'numeric',weekday:'long',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
+    const entry = (tag,label,cls) => {const node=document.createElement(tag);node.textContent=label;if(cls)node.className=cls;return node;};
+    const setStatus = (id,message) => {$(id).textContent=message;$(id).hidden=!message;};
+    const key='weatherwise.activities.v1';
+    const samples=[
+        {id:'sample-1',name:'Team meeting',date:today,category:'indoor',start:540,end:600,place:'Online',days:[]},
+        {id:'sample-2',name:'Run in the park',date:today,category:'outdoor',duration:45,place:'High Park',days:[]},
+        {id:'sample-3',name:'Review lecture notes',date:today,category:'indoor',duration:60,place:'',days:[]}
+    ];
+    let events=samples, selected=today, city='Toronto', editing=null, weatherMode='demo', request=0, generating=0;
+    try{const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))events=saved;}catch{}
+    const cache=new Map();
+    const demo=Array.from({length:24},(_,h)=>({temp:h<7?9:h<15?14:11,rain:h<8||h>=14?75:h===8?20:5,code:h<8||h>=14?61:0,wind:12}));
+    let weather=demo, cityLabel='Toronto';
+    const applies=(item,date)=>item.days.length ? date>=item.date&&(!item.until||date<=item.until)&&item.days.includes(weekday(date)) : item.date===date;
+    const listed=()=>events.filter(item=>applies(item,selected));
+    const overlaps=(a,b)=>a.start<b.end&&b.start<a.end;
+    const suitable=w=>w&&[w.temp,w.rain,w.code,w.wind].every(x=>typeof x==='number'&&Number.isFinite(x))&&w.temp>=5&&w.temp<=32&&w.rain<35&&w.code<=3&&w.wind<35;
+    const symbol=w=>!w?'—':w.code===0?'☀':w.code<=2?'🌤':w.code<=48?'☁':w.code<71?'🌧':w.code<85?'❄':'🌦';
+    const conditions=(forecast,start,end)=>Array.from({length:Math.ceil(end/60)-Math.floor(start/60)},(_,i)=>forecast?.[Math.floor(start/60)+i]);
+    const goodWindow=(forecast,start,end)=>conditions(forecast,start,end).every(suitable);
+    function makePlan(items,forecastFor){
+        const slots=items.filter(item=>item.start!=null).map(item=>({...item,suggested:false}));
+        const rejected=[];
+        const flexible=items.filter(item=>item.start==null).sort((a,b)=>(a.category==='outdoor'?0:1)-(b.category==='outdoor'?0:1)||b.duration-a.duration);
+        for(const item of flexible){
+            const forecast=forecastFor(item);
+            const last=1440-item.duration;
+            const first=item.duration<=16*60?8*60:0;
+            const starts=Array.from(new Set([first,...slots.map(slot=>slot.end),...Array.from({length:96},(_,i)=>i*15)]))
+                .filter(start=>start<=last).sort((a,b)=>(a<first)-(b<first)||a-b);
+            const free=starts.filter(start=>!slots.some(slot=>overlaps(slot,{start,end:start+item.duration})));
+            const matching=free.filter(start=>item.category==='indoor'||goodWindow(forecast,start,start+item.duration));
+            if(item.category==='outdoor')matching.sort((a,b)=>{
+                const rain=start=>Math.max(...conditions(forecast,start,start+item.duration).map(w=>w.rain));
+                return rain(a)-rain(b)||(a<first)-(b<first)||a-b;
+            });
+            const start=matching[0];
+            if(start===undefined){
+                const reason=item.category==='outdoor'&&!forecast?'Weather data is unavailable for this location':!free.length?'No open slot fits the duration':'Weather is unsuitable during the available slots';
+                rejected.push({item,reason});
+            }else slots.push({...item,start,end:start+item.duration,suggested:true});
+        }
+        slots.sort((a,b)=>a.start-b.start);
+        return {slots,rejected};
+    }
+    async function getJson(url){
+        const response=await fetch(url,{signal:AbortSignal.timeout(8000)});
+        if(!response.ok)throw Error('The forecast is temporarily unavailable.');
+        return response.json();
+    }
+    async function forecast(query,date,refresh=false){
+        const cacheKey=query.trim().toLowerCase()+'|'+date;
+        if(!refresh&&cache.has(cacheKey))return cache.get(cacheKey);
+        const geo=await getJson('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name:query,count:'1'}));
+        const match=geo.results?.[0];
+        if(!match)throw Error('City not found. Try entering a city name or “city, country”.');
+        const params=new URLSearchParams({latitude:match.latitude,longitude:match.longitude,timezone:'auto',start_date:date,end_date:date,hourly:'temperature_2m,precipitation_probability,weather_code,wind_speed_10m'});
+        const data=await getJson('https://api.open-meteo.com/v1/forecast?'+params);
+        if(!data.hourly?.time?.length)throw Error('No hourly forecast is available for this date.');
+        const {hourly}=data, hours=Array(24).fill(null);
+        hourly.time.forEach((stamp,i)=>{hours[Number(stamp.slice(11,13))]={temp:hourly.temperature_2m[i],rain:hourly.precipitation_probability[i],code:hourly.weather_code[i],wind:hourly.wind_speed_10m[i]};});
+        const result={hours,label:[match.name,match.admin1,match.country].filter(Boolean).join(' · ')};
+        cache.set(cacheKey,result);
+        return result;
+    }
+    function renderWeather(message){
+        $('weatherTitle').textContent=dayLabel(selected)+' · '+cityLabel+' · Hourly Forecast';
+        $('source').textContent={demo:'Sample Weather',live:'Live Forecast',none:'Forecast Unavailable',loading:'Loading'}[weatherMode];
+        $('hourly').replaceChildren();
+        if(weather)weather.forEach((w,h)=>{
+            const tile=entry('div','','hour'+(suitable(w)?' good':''));
+            tile.append(entry('span',time(h*60)),entry('span',symbol(w),'symbol'),entry('span',w?.temp!=null?Math.round(w.temp)+'°C':'—'),entry('small',w?.rain!=null?'Rain '+w.rain+'%':'No data'));
+            if(suitable(w))tile.title='Suitable for outdoor activities';
+            $('hourly').append(tile);
+        });
+        if(weather)$('hourly').scrollLeft=7*$('hourly').firstChild.getBoundingClientRect().width+49;
+        setStatus('weatherStatus',message);
+    }
+    async function loadWeather(refresh){
+        const token=++request;
+        weather=null;weatherMode='loading';cityLabel=city;
+        renderWeather('Loading the hourly forecast…');
+        try{
+            const result=await forecast(city,selected,refresh);
+            if(token!==request)return;
+            weather=result.hours;cityLabel=result.label;weatherMode='live';
+            renderWeather('Scroll to see the full day. Highlighted hours are suitable for outdoor activities.');
+        }catch(error){
+            if(token!==request)return;
+            weatherMode='none';
+            renderWeather((error.name==='TypeError'||error.name==='TimeoutError'?'The weather service is temporarily unreachable.':error.message)+' You can still schedule indoor tasks.');
+        }finally{if(token===request)$('generate').disabled=false;}
+    }
+    function resetPlan(){
+        ++generating;
+        $('generate').disabled=weatherMode==='loading';
+        $('scheduleDate').textContent=dayLabel(selected);
+        $('timeline').replaceChildren();$('unplaced').replaceChildren();$('unscheduled').hidden=true;
+        setStatus('planStatus','Generate a schedule to see suggested times, reasons, and unscheduled tasks.');
+    }
+    function renderTasks(){
+        $('tasks').replaceChildren();
+        for(const item of listed()){
+            const li=entry('li','','task row'), info=entry('div',''), buttons=entry('div','','actions');
+            info.append(entry('h3',item.name),entry('div',[item.category==='outdoor'?'Outdoor':'Indoor',item.start!=null?time(item.start)+'–'+time(item.end):item.duration+' min · Flexible',item.days.length?'Repeats weekly':'',item.place].filter(Boolean).join(' · '),'muted'));
+            const edit=entry('button','Edit'), remove=entry('button','Delete');
+            edit.onclick=()=>editItem(item);
+            remove.onclick=()=>{
+                if(!confirm(item.days.length?'Delete “'+item.name+'” and all its occurrences?':'Delete “'+item.name+'”?'))return;
+                if(persist(events.filter(event=>event.id!==item.id))&&editing===item.id)clearEditor();
+            };
+            buttons.append(edit,remove);li.append(info,buttons);$('tasks').append(li);
+        }
+        if(!$('tasks').children.length)$('tasks').append(entry('li','No tasks for this day yet.','muted empty'));
+    }
+    function persist(next){
+        try{localStorage.setItem(key,JSON.stringify(next));}catch{setStatus('formStatus','Tasks could not be saved. Check your browser storage settings.');return false;}
+        events=next;renderTasks();resetPlan();return true;
+    }
+    function updateMode(){
+        const fixed=$('mode').value==='fixed';
+        $('fixed').hidden=!fixed;$('start').required=fixed;$('end').required=fixed;
+        $('durationField').hidden=fixed;$('duration').disabled=fixed;
+    }
+    function clearEditor(){
+        editing=null;$('editor').reset();$('eventDay').value=selected;$('options').open=false;
+        $('save').textContent='Add Task';$('cancel').hidden=true;updateMode();setStatus('formStatus','');
+    }
+    function editItem(item){
+        editing=item.id;$('name').value=item.name;$('category').value=item.category;$('place').value=item.place;
+        $('mode').value=item.start!=null?'fixed':'flex';$('duration').value=item.duration||60;
+        $('start').value=item.start!=null?time(item.start):'10:00';$('end').value=item.end!=null?time(item.end):'11:00';
+        $('eventDay').value=item.date;$('until').value=item.until||'';
+        document.querySelectorAll('#week input').forEach(input=>input.checked=item.days.includes(Number(input.value)));
+        $('options').open=item.days.length>0||item.date!==selected;
+        $('save').textContent='Save Changes';$('cancel').hidden=false;setStatus('formStatus','');updateMode();$('name').focus();
+    }
+    function recurringOverlap(a,b){
+        const from=a.date>b.date?a.date:b.date;
+        for(let i=0;i<7;i++){
+            const date=new Date(from+'T00:00:00Z');date.setUTCDate(date.getUTCDate()+i);
+            const iso=date.toISOString().slice(0,10);
+            if(applies(a,iso)&&applies(b,iso))return iso;
+        }
+        return null;
+    }
+    $('editor').onsubmit=event=>{
+        event.preventDefault();
+        const item={id:editing||String(Date.now())+'-'+Math.random().toString(36).slice(2),name:$('name').value.trim(),category:$('category').value,place:$('place').value.trim(),date:$('eventDay').value,until:$('until').value,days:[...document.querySelectorAll('#week input:checked')].map(input=>Number(input.value))};
+        if(!item.name)return setStatus('formStatus','Enter a task name.');
+        if(item.until&&(!item.days.length||item.until<item.date))return setStatus('formStatus','Choose repeat days and an end date on or after the start date.');
+        if($('mode').value==='fixed'){
+            item.start=minutes($('start').value);item.end=minutes($('end').value);
+            if(item.end<=item.start)return setStatus('formStatus','End time must be after start time.');
+            const conflicts=events.filter(other=>other.id!==item.id&&other.start!=null&&overlaps(item,other)).map(other=>({other,date:recurringOverlap(item,other)})).filter(match=>match.date);
+            if(conflicts.length&&!confirm('This time overlaps with the following tasks:\n'+conflicts.map(({other,date})=>date+' '+other.name).join('\n')+'\nSave anyway?'))return;
+        }else item.duration=Number($('duration').value);
+        if(persist(editing?events.map(other=>other.id===editing?item:other):[...events,item])){
+            clearEditor();
+            if(!applies(item,selected))setStatus('formStatus','Saved. Switch to '+item.date+' to see this task.');
+        }
+    };
+    async function generate(){
+        const token=++generating, items=listed(), currentWeather=weather, date=selected;
+        $('generate').disabled=true;setStatus('planStatus','Scheduling your tasks…');
+        const outdoorPlaces=weatherMode==='demo'?[]:[...new Set(items.filter(item=>item.category==='outdoor'&&item.place&&item.place.toLowerCase()!==city.toLowerCase()).map(item=>item.place))];
+        const byPlace=new Map(await Promise.all(outdoorPlaces.map(async place=>{
+            try{return [place,(await forecast(place,date)).hours];}catch{return [place,null];}
+        })));
+        if(token!==generating)return;
+        const forecastFor=item=>byPlace.has(item.place)?byPlace.get(item.place):currentWeather;
+        const {slots,rejected}=makePlan(items,forecastFor);
+        $('timeline').replaceChildren();$('unplaced').replaceChildren();
+        $('unscheduled').hidden=!rejected.length;
+        for(const {item,reason} of rejected)$('unplaced').append(entry('li',item.name+' · '+reason));
+        for(const item of slots){
+            const forecast=forecastFor(item), clash=slots.some(other=>other.id!==item.id&&overlaps(item,other));
+            const li=entry('li','','slot'), card=entry('div','','card'+(item.suggested?' suggested':''));
+            const summary=item.category==='indoor'?(item.suggested?'An open slot fits this task':'Indoor activity'):!forecast?'No forecast for this location':goodWindow(forecast,item.start,item.end)?'Weather is suitable for outdoor activities':'Weather may affect this outdoor activity';
+            const hours=conditions(forecast,item.start,item.end), precip=hours.map(hour=>hour?.rain).filter(value=>typeof value==='number');
+            li.append(entry('div',time(item.start)+'–'+time(item.end),'time'));
+            const heading=entry('div','','section-head');heading.append(entry('h3',item.name),entry('span',item.suggested?'Suggested time':'Fixed time','badge'));
+            card.append(heading,entry('p',[summary,item.category==='outdoor'&&precip.length?'Peak chance of rain '+Math.max(...precip)+'%':'',item.place].filter(Boolean).join(' · '),'muted'));
+            if(clash)card.append(entry('p','Time conflict. Edit a task to resolve it.','error'));
+            li.append(card);$('timeline').append(li);
+        }
+        setStatus('planStatus',items.length?'Scheduled '+slots.length+' · Unscheduled '+rejected.length:'Add tasks for this day to get started.');
+        $('generate').disabled=false;
+    }
+    $('generate').onclick=generate;$('cancel').onclick=clearEditor;$('mode').onchange=updateMode;
+    ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach((name,i)=>{
+        const label=entry('label',name), checkbox=document.createElement('input');
+        checkbox.type='checkbox';checkbox.value=i;label.prepend(checkbox);$('week').append(label);
+    });
+    $('day').value=today;
+    $('day').onchange=()=>{
+        if(!$('day').value)return;
+        selected=$('day').value;clearEditor();renderTasks();resetPlan();
+        if(weatherMode==='demo')renderWeather('Scroll to see the full day. Highlighted hours are suitable for outdoor activities.');
+        else{$('generate').disabled=true;loadWeather(false);}
+    };
+    $('search').onsubmit=event=>{
+        event.preventDefault();
+        if(!$('city').value.trim())return renderWeather('Enter a city name.');
+        city=$('city').value.trim();selected=$('day').value;
+        resetPlan();$('generate').disabled=true;loadWeather(true);
+    };
+    clearEditor();renderTasks();resetPlan();
+    renderWeather('Scroll to see the full day. Highlighted hours are suitable for outdoor activities.');
+    generate();
+</script>
+</html>
