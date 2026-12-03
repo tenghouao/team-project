@@ -4,7 +4,6 @@ import entity.City;
 import entity.WeatherData;
 import org.json.JSONArray;
 import org.json.JSONException;
-import org.json.JSONObject;
 import use_case.weather.WeatherLocalDataAccessInterface;
 
 import java.io.IOException;
@@ -12,6 +11,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public class WeatherLocalDataAccess implements WeatherLocalDataAccessInterface {
+
+    /**
+     * Path to the .json file that the class manipulates.
+     */
     private static final Path FILE_PATH = Path.of("src/main/java/data_access/data/weather.json");
 
     private static JSONArray loadWeatherData() throws IOException, JSONException {
@@ -26,15 +29,6 @@ public class WeatherLocalDataAccess implements WeatherLocalDataAccessInterface {
         Files.writeString(FILE_PATH, weatherDataJSON.toString(indentFactor));
     }
 
-    private static WeatherData JSONtoWeatherData(final JSONObject weatherDataJSON) {
-        return new WeatherData(weatherDataJSON.getString("date"),
-                               City.fromString(weatherDataJSON.getString("city")),
-                               weatherDataJSON.getDouble("temperature"),
-                               weatherDataJSON.getDouble("precipitation"),
-                               weatherDataJSON.getDouble("windSpeed"),
-                               weatherDataJSON.getString("condition"));
-    }
-
     /**
      * Retrieves previously cached weather data for the specified city and date.
      *
@@ -44,15 +38,17 @@ public class WeatherLocalDataAccess implements WeatherLocalDataAccessInterface {
      */
     @Override
     public WeatherData getSavedWeather(final City city, final String date) {
+        if (date == null || city == null) {
+            return null;
+        }
+
         try {
             JSONArray allWeatherDataJSON = loadWeatherData();
             for (int i = 0; i < allWeatherDataJSON.length(); i++) {
-                JSONObject weatherDataJSON = allWeatherDataJSON.getJSONObject(i);
+                WeatherData weatherData = EntitiesJSONConverter.toWeatherData(allWeatherDataJSON.getJSONObject(i));
 
-                if (date.equals(weatherDataJSON.getString("date"))
-                    && City.fromString(weatherDataJSON.getString("city")).equals(city)) {
-
-                    return JSONtoWeatherData(weatherDataJSON);
+                if (weatherData.getDate().equals(date) && weatherData.getCity().equals(city)) {
+                    return weatherData;
                 }
             }
 
@@ -69,23 +65,25 @@ public class WeatherLocalDataAccess implements WeatherLocalDataAccessInterface {
      */
     @Override
     public void saveWeather(final WeatherData weatherData) {
-        try {
-            JSONObject updatedWeatherDataJSON = new JSONObject(weatherData);
+        if (weatherData == null) {
+            return;
+        }
 
+        try {
             JSONArray allWeatherDataJSON = loadWeatherData();
             for (int i = 0; i < allWeatherDataJSON.length(); i++) {
-                JSONObject weatherDataJSON = allWeatherDataJSON.getJSONObject(i);
+                WeatherData currentWeatherData = EntitiesJSONConverter.toWeatherData(allWeatherDataJSON.getJSONObject(i));
 
-                if (weatherData.getDate().equals(weatherDataJSON.getString("date"))
-                    && weatherData.getCity().equals(City.fromString(weatherDataJSON.getString("city")))) {
+                if (currentWeatherData.getDate().equals(weatherData.getDate())
+                    && currentWeatherData.getCity().equals(weatherData.getCity())) {
 
-                    allWeatherDataJSON.put(i, updatedWeatherDataJSON);
+                    allWeatherDataJSON.put(i, EntitiesJSONConverter.toJSONObject(weatherData));
                     saveWeatherData(allWeatherDataJSON);
                     return;
                 }
             }
 
-            allWeatherDataJSON.put(updatedWeatherDataJSON);
+            allWeatherDataJSON.put(EntitiesJSONConverter.toJSONObject(weatherData));
             saveWeatherData(allWeatherDataJSON);
         } catch (IOException | JSONException e) {
         }
