@@ -1,7 +1,12 @@
 package entity;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /**
- * Core entity storing daily weather forecast metrics for a specific City and date.
+ * Core entity storing daily weather forecast metrics and optional hourly snapshots
+ * for a specific City and date.
  */
 public class WeatherData {
 
@@ -11,9 +16,10 @@ public class WeatherData {
     private final double precipitation;
     private final double windSpeed;
     private final String condition;
+    private final List<HourlyWeather> hourlyForecast;
 
     /**
-     * Constructs a WeatherData entity for a given date and city.
+     * Constructs a WeatherData entity with daily summary metrics and an empty hourly list.
      *
      * @param date          the forecast date in "YYYY-MM-DD" format
      * @param city          the City enum for this weather record
@@ -24,6 +30,23 @@ public class WeatherData {
      */
     public WeatherData(String date, City city, double temperature,
                        double precipitation, double windSpeed, String condition) {
+        this(date, city, temperature, precipitation, windSpeed, condition, Collections.emptyList());
+    }
+
+    /**
+     * Constructs a WeatherData entity with both daily summary metrics and hourly forecasts.
+     *
+     * @param date           the forecast date in "YYYY-MM-DD" format
+     * @param city           the City enum for this weather record
+     * @param temperature    the daily maximum temperature in degrees Celsius
+     * @param precipitation  the daily total precipitation in millimeters
+     * @param windSpeed      the daily maximum wind speed in km/h
+     * @param condition      a short text description of the weather condition
+     * @param hourlyForecast the list of hourly weather snapshots (empty list if null)
+     */
+    public WeatherData(String date, City city, double temperature,
+                       double precipitation, double windSpeed, String condition,
+                       List<HourlyWeather> hourlyForecast) {
         if (date != null) {
             this.date = date.trim();
         } else {
@@ -37,6 +60,11 @@ public class WeatherData {
             this.condition = condition;
         } else {
             this.condition = "Unknown";
+        }
+        if (hourlyForecast != null) {
+            this.hourlyForecast = new ArrayList<>(hourlyForecast);
+        } else {
+            this.hourlyForecast = new ArrayList<>();
         }
     }
 
@@ -86,11 +114,20 @@ public class WeatherData {
     }
 
     /**
-     * Returns the human-readable weather condition summary.
+     * Returns the human-readable daily weather condition summary.
      *
      * @return the weather condition description
      */
     public String getCondition() {
         return condition;
+    }
+
+    /**
+     * Returns a defensive copy of the hourly weather forecast list for this date.
+     *
+     * @return a list of HourlyWeather snapshots (never null; may be empty if unavailable)
+     */
+    public List<HourlyWeather> getHourlyForecast() {
+        return new ArrayList<>(hourlyForecast);
     }
 }
