@@ -5,18 +5,18 @@ import entity.City;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Locale;
-import java.util.stream.Collectors;
 
 /** Presentation state for the session's activity editor and list. */
 public final class EventState {
+    private final LocalDate selectedDate;
     private final List<Item> items;
     private final Item editor;
     private final String message;
     private final boolean error;
     private final boolean changed;
 
-    EventState(List<Item> items, Item editor, String message, boolean error, boolean changed) {
+    EventState(LocalDate selectedDate, List<Item> items, Item editor, String message, boolean error, boolean changed) {
+        this.selectedDate = selectedDate;
         this.items = List.copyOf(items);
         this.editor = editor;
         this.message = message;
@@ -24,12 +24,14 @@ public final class EventState {
         this.changed = changed;
     }
 
-    /** Filters the session's presentation rows for the selected calendar day. */
-    public List<Item> itemsFor(LocalDate date) {
-        String day = date.getDayOfWeek().name().toLowerCase(Locale.ROOT);
-        return items.stream()
-                .filter(item -> item.date.equals(date.toString()) || item.days.contains(day))
-                .collect(Collectors.toList());
+    /** Returns the date displayed in the activity list. */
+    public LocalDate getSelectedDate() {
+        return selectedDate;
+    }
+
+    /** Returns the presentation rows loaded for the selected date. */
+    public List<Item> getItems() {
+        return items;
     }
 
     /** Returns form values received from the edit use case. */
@@ -50,6 +52,17 @@ public final class EventState {
     /** Indicates that a successful write invalidated the generated schedule. */
     public boolean isChanged() {
         return changed;
+    }
+
+    /** Formats an activity category defined by the entity. */
+    public static String categoryLabel(String category) {
+        if (Activity.OUTDOOR_SPORT.equals(category)) {
+            return "Outdoor sport";
+        }
+        if (Activity.OUTDOOR_LEISURE.equals(category)) {
+            return "Outdoor leisure";
+        }
+        return "Indoor";
     }
 
     /** A presentation row or input snapshot for an activity. */
@@ -84,7 +97,7 @@ public final class EventState {
         @Override
         public String toString() {
             String timing = fixed ? String.format("%02d:00–%02d:00", start, end) : duration + " h · Flexible";
-            String type = Activity.INDOOR.equals(category) ? "Indoor" : "Outdoor";
+            String type = categoryLabel(category);
             String place = city == null ? "" : " · " + city.getDisplayName();
             return name + "   |   " + type + " · " + timing + (days.isEmpty() ? "" : " · Weekly") + place;
         }

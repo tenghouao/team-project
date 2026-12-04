@@ -1,11 +1,9 @@
 package app;
 
-import app.demo.DemoActivityStore;
-import app.demo.DemoWeatherStore;
+import data_access.ActivityDataAccess;
 import data_access.OpenMeteoWeatherDao;
-import entity.Activity;
-import entity.City;
-import interface_adapter.activity.EventState;
+import data_access.WeatherLocalDataAccess;
+import interface_adapter.activity.ActivityListQuery;
 import interface_adapter.activity.EventViewModel;
 import interface_adapter.create_activity.CreateActivityController;
 import interface_adapter.create_activity.CreateActivityPresenter;
@@ -25,23 +23,17 @@ import use_case.edit_activity.EditActivityInteractor;
 import use_case.schedule.ScheduleInteractor;
 import use_case.schedule.ScheduleOutputBoundary;
 import use_case.schedule.ScheduleOutputData;
-import use_case.weather.WeatherApiDataAccessInterface;
-import use_case.weather.WeatherInteractor;
-import use_case.weather.WeatherOutputBoundary;
-import use_case.weather.WeatherOutputData;
+import use_case.weather.WeatherInputBoundary;
 import use_case.weather.WeatherScoreCalculator;
 import view.EventPanel;
 import view.SchedulePanel;
 import view.WeatherPanel;
 import view.WeatherWiseFrame;
 
-import java.time.LocalDate;
-import java.util.Arrays;
-import java.util.List;
-import java.util.stream.IntStream;
+import java.util.concurrent.ForkJoinPool;
 import javax.swing.SwingUtilities;
 
-/** Launches the Swing UI with temporary stores and an optional live weather source. */
+/** Launches the Swing UI with production JSON storage and Open-Meteo forecasts. */
 public final class WeatherWiseApp {
     private WeatherWiseApp() {
     }
@@ -49,23 +41,24 @@ public final class WeatherWiseApp {
     /**
      * Starts the application on the Swing event dispatch thread.
      *
-     * @param args pass --live-weather to use real daily weather
+     * @param args command-line arguments
      */
     public static void main(String[] args) {
-        boolean live = Arrays.asList(args).contains("--live-weather");
-        SwingUtilities.invokeLater(() -> open(live));
+        SwingUtilities.invokeLater(WeatherWiseApp::open);
     }
 
-    private static void open(boolean live) {
-        DemoActivityStore activities = new DemoActivityStore();
-        DemoWeatherStore weather = new DemoWeatherStore();
-        EventViewModel eventModel = new EventViewModel();
+    private static void open() {
+        ActivityDataAccess activities = new ActivityDataAccess();
+        WeatherLocalDataAccess weather = new WeatherLocalDataAccess();
+        EventViewModel eventModel = new EventViewModel(new ActivityListQuery(activities),
+                ForkJoinPool.commonPool(), SwingUtilities::invokeLater);
         ScheduleViewModel scheduleModel = new ScheduleViewModel();
         SchedulePresenter schedulePresenter = new SchedulePresenter(scheduleModel);
         WeatherScoreCalculator calculator = new WeatherScoreCalculator();
-        WeatherApiDataAccessInterface weatherSource = live ? new OpenMeteoWeatherDao() : weather;
+        WeatherInputBoundary weatherRequest = new WeatherRequest(new OpenMeteoWeatherDao(), weather,
+                calculator, schedulePresenter, SwingUtilities::invokeLater);
         ScheduleController scheduleController = new ScheduleController(
-                new WeatherInteractor(weatherSource, weather, weatherOutput(schedulePresenter), calculator),
+                weatherRequest,
                 new ScheduleInteractor(activities, weather, scheduleOutput(schedulePresenter), calculator));
 
         CreateActivityController create = new CreateActivityController(
@@ -77,36 +70,10 @@ public final class WeatherWiseApp {
         CreateRecurringActivityController repeat = new CreateRecurringActivityController(
                 new CreateRecurringActivityInteractor(activities, new CreateRecurringActivityPresenter(eventModel)));
         EventPanel eventPanel = new EventPanel(eventModel, create, edit, delete, repeat);
-        int[] sample = IntStream.range(0, 24).map(DemoWeatherStore::sampleTemperature).toArray();
-        WeatherWiseFrame frame = new WeatherWiseFrame(new WeatherPanel(live, sample), eventPanel,
+        WeatherWiseFrame frame = new WeatherWiseFrame(new WeatherPanel(), eventPanel,
                 new SchedulePanel(), scheduleController, scheduleModel, eventModel);
-        addSampleActivities(create);
         frame.setVisible(true);
         frame.generateInitialSchedule();
-    }
-
-    private static void addSampleActivities(CreateActivityController create) {
-        String day = LocalDate.now().toString();
-        create.submit(new EventState.Item(null, "Team meeting", Activity.INDOOR, true,
-                9, 10, 1, day, null, List.of()), false);
-        create.submit(new EventState.Item(null, "Run in the park", Activity.OUTDOOR_SPORT, false,
-                0, 0, 1, day, City.TORONTO, List.of()), false);
-        create.submit(new EventState.Item(null, "Review lecture notes", Activity.INDOOR, false,
-                0, 0, 1, day, null, List.of()), false);
-    }
-
-    private static WeatherOutputBoundary weatherOutput(SchedulePresenter presenter) {
-        return new WeatherOutputBoundary() {
-            @Override
-            public void prepareSuccessView(WeatherOutputData output) {
-                SwingUtilities.invokeLater(() -> presenter.prepareSuccessView(output));
-            }
-
-            @Override
-            public void prepareFailView(String message) {
-                SwingUtilities.invokeLater(() -> presenter.prepareWeatherFailure(message));
-            }
-        };
     }
 
     private static ScheduleOutputBoundary scheduleOutput(SchedulePresenter presenter) {

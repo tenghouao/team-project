@@ -15,7 +15,7 @@ public final class DeleteActivityPresenter implements DeleteActivityOutputBounda
 
     @Override
     public void prepareSuccessView(DeleteActivityOutputData output) {
-        model.deleted(output.getActivityId(), output.getName());
+        model.deleted(output.getName());
     }
 
     @Override

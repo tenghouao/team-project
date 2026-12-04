@@ -19,6 +19,7 @@ import java.beans.PropertyChangeEvent;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import javax.swing.Box;
 import javax.swing.DefaultListModel;
@@ -51,7 +52,7 @@ public final class EventPanel extends JPanel {
     private final JTextField name = PlannerControls.textField("", 0);
     private final JTextField date = PlannerControls.textField("", 0);
     private final JComboBox<String> category = PlannerControls.combo(
-            new String[]{"Outdoor leisure", "Outdoor sport", "Indoor"});
+            Arrays.stream(CATEGORIES).map(EventState::categoryLabel).toArray(String[]::new));
     private final JComboBox<String> mode = PlannerControls.combo(new String[]{"Flexible time", "Fixed time"});
     private final JComboBox<Object> location = PlannerControls.combo(new Object[0]);
     private final JSpinner start = PlannerControls.spinner(new SpinnerNumberModel(10, 0, 23, 1));
@@ -69,6 +70,7 @@ public final class EventPanel extends JPanel {
     private final JList<EventState.Item> tasks = new JList<>(rows);
     private LocalDate selected = LocalDate.now();
     private String editingId;
+    private boolean busy;
     private Runnable overlapRetry;
 
     /** Builds the editor and day list using the four event controllers. */
@@ -101,7 +103,9 @@ public final class EventPanel extends JPanel {
         for (City city : City.values()) {
             location.addItem(city);
         }
-        JPanel dateField = field("Activity date (YYYY-MM-DD)", date);
+        date.setToolTipText("YYYY-MM-DD");
+        date.getAccessibleContext().setAccessibleDescription("Enter the activity date as YYYY-MM-DD");
+        JPanel dateField = field("Activity date", date);
         surface.add(pair(dateField, field("Location (optional)", location)));
         weekly.setOpaque(false);
         weekly.setAlignmentX(LEFT_ALIGNMENT);
@@ -116,7 +120,7 @@ public final class EventPanel extends JPanel {
         }
         surface.add(weekdays);
         javax.swing.JLabel weeklyNote = PlannerStyle.label(
-                "Repeats by weekday. Start and end dates are unavailable.",
+                "Repeats every week on the selected days.",
                 11, PlannerStyle.MUTED, false);
         weeklyNote.setVisible(false);
         surface.add(weeklyNote);
@@ -146,10 +150,13 @@ public final class EventPanel extends JPanel {
         add(PlannerStyle.verticalScroll(surface));
         // Reserve room for the widest fixed row (seven weekday checkboxes), padding and the scrollbar.
         int dayWidth = dayChecks.stream().mapToInt(box -> box.getPreferredSize().width).max().orElse(0);
-        setMinimumSize(new Dimension(dayWidth * DAYS.length + 54, 0));
+        setMinimumSize(new Dimension(Math.max(380, dayWidth * DAYS.length + 54), 0));
 
         save.addActionListener(event -> submit());
-        cancel.addActionListener(event -> clearEditor());
+        cancel.addActionListener(event -> {
+            clearEditor();
+            model.cancelEdit();
+        });
         editButton.addActionListener(event -> {
             EventState.Item item = tasks.getSelectedValue();
             if (item != null) {
@@ -162,22 +169,31 @@ public final class EventPanel extends JPanel {
                 delete.submit(item.id, false);
             }
         });
+        tasks.addListSelectionListener(event -> updateActions());
         model.addPropertyChangeListener(this::onModelChange);
         clearEditor();
+        model.selectDate(selected);
     }
 
     void selectDay(LocalDate day) {
         if (!selected.equals(day)) {
             selected = day;
             clearEditor();
-            renderRows();
+            model.selectDate(day);
         }
     }
 
     void setBusy(boolean busy) {
-        save.setEnabled(!busy);
-        editButton.setEnabled(!busy);
-        deleteButton.setEnabled(!busy);
+        this.busy = busy;
+        updateActions();
+    }
+
+    private void updateActions() {
+        boolean available = !busy && !model.isLoading();
+        save.setEnabled(available);
+        boolean selectedTask = available && tasks.getSelectedValue() != null;
+        editButton.setEnabled(selectedTask);
+        deleteButton.setEnabled(selectedTask);
     }
 
     private JPanel field(String title, JComponent input) {
@@ -222,10 +238,7 @@ public final class EventPanel extends JPanel {
                     days.add(DAYS[index]);
                 }
             }
-            if (days.isEmpty()) {
-                showMessage("Select the weekdays for this recurring activity.", true);
-                return;
-            }
+
         }
         String eventDate;
         try {
@@ -275,13 +288,18 @@ public final class EventPanel extends JPanel {
             }
         } else {
             EventState state = model.getState();
-            if (state.getEditor() != null) {
+            if (state.getEditor() != null && !state.isError()) {
                 loadEditor(state.getEditor());
-            } else if (state.isChanged()) {
+            } else if (state.isChanged() && model.isLoading()) {
                 clearEditor();
-                renderRows();
             }
-            showMessage(state.getMessage(), state.isError());
+            renderRows();
+            String message = state.getMessage();
+            if (model.isLoading()) {
+                message += (message.isEmpty() ? "" : " ") + "Loading activities…";
+            }
+            showMessage(message, state.isError());
+            updateActions();
         }
     }
 
@@ -337,6 +355,6 @@ public final class EventPanel extends JPanel {
 
     private void renderRows() {
         rows.clear();
-        model.getState().itemsFor(selected).forEach(rows::addElement);
+        model.getState().getItems().forEach(rows::addElement);
     }
 }

@@ -24,6 +24,7 @@ public final class WeatherWiseFrame extends JFrame {
     private final EventPanel events;
     private final SchedulePanel schedule;
     private final ScheduleController controller;
+    private final ScheduleViewModel scheduleModel;
     private LocalDate date = LocalDate.now();
 
     /** Assembles the three panels and connects the schedule observers. */
@@ -35,6 +36,7 @@ public final class WeatherWiseFrame extends JFrame {
         this.events = events;
         this.schedule = schedule;
         this.controller = controller;
+        this.scheduleModel = scheduleModel;
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         JPanel page = new JPanel(new BorderLayout(0, 16));
@@ -42,13 +44,11 @@ public final class WeatherWiseFrame extends JFrame {
         page.setBorder(BorderFactory.createEmptyBorder(12, 20, 12, 20));
         page.add(weather, BorderLayout.NORTH);
         JSplitPane columns = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, events, schedule);
-        columns.setResizeWeight(0.42);
+        columns.setResizeWeight(0.26);
         PlannerStyle.styleDivider(columns);
         columns.setContinuousLayout(true);
         columns.setBackground(PlannerStyle.PAGE);
         page.add(columns, BorderLayout.CENTER);
-        page.add(PlannerStyle.label("Demo workspace · Activities and weather cache are stored for this session only.",
-                12, PlannerStyle.MUTED, false), BorderLayout.SOUTH);
         setContentPane(page);
         setMinimumSize(new Dimension(900, 730));
         setSize(1210, 880);
@@ -56,6 +56,7 @@ public final class WeatherWiseFrame extends JFrame {
         setLocationRelativeTo(null);
 
         weather.onFind(() -> submit(false));
+        weather.onCitySelected(() -> submit(false));
         weather.onDateEntered(() -> submit(false));
         schedule.onGenerate(() -> submit(true));
         schedule.reset(date, "Generate a schedule to see suggested times and unscheduled tasks.");
@@ -67,7 +68,8 @@ public final class WeatherWiseFrame extends JFrame {
             } else if (ScheduleViewModel.SCHEDULE_PROPERTY.equals(property)) {
                 schedule.showSchedule(state);
             } else if (ScheduleViewModel.WEATHER_ERROR_PROPERTY.equals(property)) {
-                weather.setStatus(state.getErrorMessage());
+                weather.setStatus("Weather unavailable");
+                weather.showWeatherError(state.getWeatherErrorMessage());
             } else if (ScheduleViewModel.ERROR_PROPERTY.equals(property)) {
                 schedule.reset(date, state.getErrorMessage());
             }
@@ -79,15 +81,18 @@ public final class WeatherWiseFrame extends JFrame {
         });
     }
 
-    /** Starts the initial demonstration or live forecast. */
+    /** Generates the initial schedule for the current selection. */
     public void generateInitialSchedule() {
         submit(true);
     }
 
     private void submit(boolean generate) {
+        if (scheduleModel.getState().isLoading()) {
+            return;
+        }
         City city = weather.selectedCity();
         if (city == null) {
-            weather.setStatus("Choose Toronto, Montreal, or Ottawa.");
+            weather.setStatus("Choose a supported forecast city.");
             return;
         }
         try {
@@ -100,6 +105,7 @@ public final class WeatherWiseFrame extends JFrame {
         final boolean refresh = weather.forceRefresh();
         final String weekday = requested.getDayOfWeek().name().toLowerCase(Locale.ROOT);
         events.selectDay(requested);
+        scheduleModel.beginRequest(city, requested.toString());
         weather.selectDay(requested, city);
         weather.setStatus("Loading weather…");
         schedule.reset(requested, generate ? "Generating schedule…" : "Generate a schedule for this selection.");
@@ -128,6 +134,7 @@ public final class WeatherWiseFrame extends JFrame {
                         schedule.reset(requested, "Schedule unavailable.");
                     }
                 } finally {
+                    scheduleModel.finishRequest();
                     setBusy(false);
                 }
             }

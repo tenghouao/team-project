@@ -20,6 +20,9 @@ public class ScheduleState {
     private DailySchedule dailySchedule;
     private String warningMessage;
     private String errorMessage;
+    private String weatherErrorMessage;
+    private boolean loading;
+    private boolean memoryCachedForecast;
 
     /**
      * Constructs an empty initial ScheduleState with safe defaults.
@@ -230,5 +233,33 @@ public class ScheduleState {
      */
     public void setErrorMessage(String errorMessage) {
         this.errorMessage = errorMessage;
+    }
+
+    /** Returns the weather request error independently of the schedule result. */
+    public String getWeatherErrorMessage() {
+        return weatherErrorMessage;
+    }
+
+    /** Sets the weather request error independently of schedule errors. */
+    public void setWeatherErrorMessage(String message) {
+        weatherErrorMessage = message;
+    }
+
+    /** Indicates the API proxy returned a cached result. */
+    public boolean isMemoryCachedForecast() {
+        return memoryCachedForecast;
+    }
+
+    void setMemoryCachedForecast(boolean cached) {
+        memoryCachedForecast = cached;
+    }
+
+    /** Indicates that the selected weather or schedule request is running. */
+    public boolean isLoading() {
+        return loading;
+    }
+
+    void setLoading(boolean loading) {
+        this.loading = loading;
     }
 }
