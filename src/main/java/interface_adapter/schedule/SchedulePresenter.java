@@ -30,21 +30,7 @@ public class SchedulePresenter implements WeatherOutputBoundary, ScheduleOutputB
      */
     @Override
     public void prepareSuccessView(WeatherOutputData outputData) {
-        ScheduleState state = viewModel.getState();
-        WeatherData weather = outputData.getWeatherData();
-
-        state.setCity(weather.getCity());
-        state.setDate(weather.getDate());
-        state.setWeatherData(weather);
-        state.setSuitabilityScore(outputData.getSuitabilityScore());
-        state.setSuitableForOutdoor(outputData.isSuitableForOutdoor());
-        state.setLoadedFromCache(outputData.isLoadedFromCache());
-        state.setWeatherAvailable(true);
-        state.setWeatherSummary(buildWeatherSummary(outputData));
-        state.setWarningMessage(null);
-        state.setErrorMessage(null);
-
-        viewModel.firePropertyChanged(ScheduleViewModel.WEATHER_PROPERTY);
+        prepareWeatherResult(outputData, null, false);
     }
 
     /**
@@ -66,7 +52,11 @@ public class SchedulePresenter implements WeatherOutputBoundary, ScheduleOutputB
 
         if (!outputData.isWeatherAvailable()) {
             state.setWarningMessage(
-                    "Weather service unavailable. Schedule generated in indoor-only safe mode.");
+                    "Weather unavailable. In indoor-only safe mode, flexible outdoor activities are skipped.");
+        } else if (state.getWeatherErrorMessage() != null || state.isLoadedFromCache()) {
+            state.setWarningMessage("Schedule uses previously saved weather.");
+        } else if (state.isMemoryCachedForecast()) {
+            state.setWarningMessage("Schedule uses previously cached weather.");
         } else {
             state.setWarningMessage(null);
         }
@@ -86,13 +76,44 @@ public class SchedulePresenter implements WeatherOutputBoundary, ScheduleOutputB
         viewModel.firePropertyChanged(ScheduleViewModel.ERROR_PROPERTY);
     }
 
-    private String buildWeatherSummary(WeatherOutputData outputData) {
+    /** Publishes a UC6 failure without clearing the schedule panel. */
+    public void prepareWeatherFailure(String message) {
+        ScheduleState state = viewModel.getState();
+        state.setWeatherData(null);
+        state.setWeatherSummary("");
+        state.setLoadedFromCache(false);
+        state.setMemoryCachedForecast(false);
+        state.setWeatherAvailable(false);
+        state.setWeatherErrorMessage(message);
+        viewModel.firePropertyChanged(ScheduleViewModel.WEATHER_ERROR_PROPERTY);
+    }
+
+    /** Publishes forecast provenance and any failed refresh alongside a usable saved forecast. */
+    public void prepareWeatherResult(WeatherOutputData outputData, String refreshFailure, boolean memoryCache) {
+        ScheduleState state = viewModel.getState();
+        WeatherData weather = outputData.getWeatherData();
+
+        state.setCity(weather.getCity());
+        state.setDate(weather.getDate());
+        state.setWeatherData(weather);
+        state.setSuitabilityScore(outputData.getSuitabilityScore());
+        state.setSuitableForOutdoor(outputData.isSuitableForOutdoor());
+        state.setLoadedFromCache(outputData.isLoadedFromCache());
+        state.setWeatherAvailable(true);
+        state.setWeatherSummary(buildWeatherSummary(outputData, memoryCache));
+        state.setWeatherErrorMessage(refreshFailure);
+        state.setMemoryCachedForecast(memoryCache);
+
+        viewModel.firePropertyChanged(ScheduleViewModel.WEATHER_PROPERTY);
+    }
+
+    private String buildWeatherSummary(WeatherOutputData outputData, boolean memoryCache) {
         WeatherData weather = outputData.getWeatherData();
         String sourceTag;
         if (outputData.isLoadedFromCache()) {
             sourceTag = "Cached";
         } else {
-            sourceTag = "Live";
+            sourceTag = memoryCache ? "Cached" : "Fresh forecast";
         }
 
         String recommendation;

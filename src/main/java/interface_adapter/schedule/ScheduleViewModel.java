@@ -1,5 +1,7 @@
 package interface_adapter.schedule;
 
+import entity.City;
+
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 
@@ -20,6 +22,9 @@ public class ScheduleViewModel {
 
     /** Property event name fired when an error occurs. */
     public static final String ERROR_PROPERTY = "error";
+
+    /** Property event fired when the weather request fails. */
+    public static final String WEATHER_ERROR_PROPERTY = "weatherError";
 
     private final PropertyChangeSupport support;
     private ScheduleState state;
@@ -50,6 +55,20 @@ public class ScheduleViewModel {
         if (state != null) {
             this.state = state;
         }
+    }
+
+    /** Starts tracking a request and clears the preceding selection's results. */
+    public void beginRequest(City city, String date) {
+        ScheduleState next = new ScheduleState();
+        next.setCity(city);
+        next.setDate(date);
+        next.setLoading(true);
+        setState(next);
+    }
+
+    /** Marks the selected request complete. */
+    public void finishRequest() {
+        state.setLoading(false);
     }
 
     /**
