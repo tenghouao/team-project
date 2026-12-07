@@ -11,7 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Data Access class for weather-related data persistence
+ * Data Access class for weather-related data persistence.
  */
 public class WeatherLocalDataAccess implements WeatherLocalDataAccessInterface {
 

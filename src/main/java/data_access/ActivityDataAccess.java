@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Data Access class for activities-related data persistence
+ * Data Access class for activities-related data persistence.
  */
 public class ActivityDataAccess implements ActivityDataAccessInterface {
 

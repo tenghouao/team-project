@@ -50,8 +50,8 @@ public final class EntitiesJsonConverter {
         final JSONObject weatherDataJson = new JSONObject();
 
         weatherDataJson.put("date", weatherData.getDate());
-        weatherDataJson.put("city", (weatherData.getCity() != null) ?
-                                    weatherData.getCity().toString() : JSONObject.NULL);
+        weatherDataJson.put("city", (weatherData.getCity() != null)
+                                    ? weatherData.getCity().toString() : JSONObject.NULL);
         weatherDataJson.put("temperature", weatherData.getTemperature());
         weatherDataJson.put("precipitation", weatherData.getPrecipitation());
         weatherDataJson.put("windSpeed", weatherData.getWindSpeed());
