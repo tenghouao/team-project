@@ -10,6 +10,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+/**
+ * Data Access class for weather-related data persistence
+ */
 public class WeatherLocalDataAccess implements WeatherLocalDataAccessInterface {
 
     /**
@@ -24,9 +27,9 @@ public class WeatherLocalDataAccess implements WeatherLocalDataAccessInterface {
         return new JSONArray();
     }
 
-    private static void saveWeatherData(final JSONArray weatherDataJSON) throws IOException {
+    private static void saveWeatherData(final JSONArray weatherDataJson) throws IOException {
         final int indentFactor = 4;
-        Files.writeString(FILE_PATH, weatherDataJSON.toString(indentFactor));
+        Files.writeString(FILE_PATH, weatherDataJson.toString(indentFactor));
     }
 
     /**
@@ -43,9 +46,9 @@ public class WeatherLocalDataAccess implements WeatherLocalDataAccessInterface {
         }
 
         try {
-            JSONArray allWeatherDataJSON = loadWeatherData();
-            for (int i = 0; i < allWeatherDataJSON.length(); i++) {
-                WeatherData weatherData = EntitiesJSONConverter.toWeatherData(allWeatherDataJSON.getJSONObject(i));
+            JSONArray allWeatherDataJson = loadWeatherData();
+            for (int i = 0; i < allWeatherDataJson.length(); i++) {
+                WeatherData weatherData = EntitiesJsonConverter.toWeatherData(allWeatherDataJson.getJSONObject(i));
 
                 if (weatherData.getDate().equals(date) && weatherData.getCity().equals(city)) {
                     return weatherData;
@@ -70,22 +73,24 @@ public class WeatherLocalDataAccess implements WeatherLocalDataAccessInterface {
         }
 
         try {
-            JSONArray allWeatherDataJSON = loadWeatherData();
-            for (int i = 0; i < allWeatherDataJSON.length(); i++) {
-                WeatherData currentWeatherData = EntitiesJSONConverter.toWeatherData(allWeatherDataJSON.getJSONObject(i));
+            JSONArray allWeatherDataJson = loadWeatherData();
+            for (int i = 0; i < allWeatherDataJson.length(); i++) {
+                WeatherData currentWeatherData = EntitiesJsonConverter.toWeatherData(
+                                                 allWeatherDataJson.getJSONObject(i));
 
                 if (currentWeatherData.getDate().equals(weatherData.getDate())
-                    && currentWeatherData.getCity().equals(weatherData.getCity())) {
+                        && currentWeatherData.getCity().equals(weatherData.getCity())) {
 
-                    allWeatherDataJSON.put(i, EntitiesJSONConverter.toJSONObject(weatherData));
-                    saveWeatherData(allWeatherDataJSON);
+                    allWeatherDataJson.put(i, EntitiesJsonConverter.toJsonObject(weatherData));
+                    saveWeatherData(allWeatherDataJson);
                     return;
                 }
             }
 
-            allWeatherDataJSON.put(EntitiesJSONConverter.toJSONObject(weatherData));
-            saveWeatherData(allWeatherDataJSON);
+            allWeatherDataJson.put(EntitiesJsonConverter.toJsonObject(weatherData));
+            saveWeatherData(allWeatherDataJson);
         } catch (IOException | JSONException e) {
+            System.err.println(e.getMessage());
         }
     }
 }
