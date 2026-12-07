@@ -13,6 +13,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Data Access class for activities-related data persistence.
+ */
 public class ActivityDataAccess implements ActivityDataAccessInterface {
 
     /**
@@ -27,9 +30,9 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
         return new JSONArray();
     }
 
-    private static void saveActivities(final JSONArray activitiesJSON) throws IOException {
+    private static void saveActivities(final JSONArray activitiesJson) throws IOException {
         final int indentFactor = 4;
-        Files.writeString(FILE_PATH, activitiesJSON.toString(indentFactor));
+        Files.writeString(FILE_PATH, activitiesJson.toString(indentFactor));
     }
 
 
@@ -49,11 +52,11 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
         }
 
         try {
-            JSONObject activityJSON = EntitiesJSONConverter.toJSONObject(activity);
+            JSONObject activityJson = EntitiesJsonConverter.toJsonObject(activity);
 
-            JSONArray activitiesJSON = loadActivities();
-            activitiesJSON.put(activityJSON);
-            saveActivities(activitiesJSON);
+            JSONArray activitiesJson = loadActivities();
+            activitiesJson.put(activityJson);
+            saveActivities(activitiesJson);
 
             return true;
         } catch (IOException | JSONException e) {
@@ -79,12 +82,12 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
         }
 
         try {
-            JSONObject activityJSON = EntitiesJSONConverter.toJSONObject(activity);
-            activityJSON.put("daysOfWeek", new JSONArray(daysOfWeek));
+            JSONObject activityJson = EntitiesJsonConverter.toJsonObject(activity);
+            activityJson.put("daysOfWeek", new JSONArray(daysOfWeek));
 
-            JSONArray activitiesJSON = loadActivities();
-            activitiesJSON.put(activityJSON);
-            saveActivities(activitiesJSON);
+            JSONArray activitiesJson = loadActivities();
+            activitiesJson.put(activityJson);
+            saveActivities(activitiesJson);
 
             return true;
         } catch (IOException | JSONException e) {
@@ -109,19 +112,19 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
         }
 
         try {
-            JSONObject targetActivityJSON = EntitiesJSONConverter.toJSONObject(activity);
+            JSONObject targetActivityJson = EntitiesJsonConverter.toJsonObject(activity);
 
-            JSONArray activitiesJSON = loadActivities();
-            for (int i = 0; i < activitiesJSON.length(); i++) {
-                JSONObject activityJSON = activitiesJSON.getJSONObject(i);
+            JSONArray activitiesJson = loadActivities();
+            for (int i = 0; i < activitiesJson.length(); i++) {
+                JSONObject activityJson = activitiesJson.getJSONObject(i);
 
-                if (activityJSON.getString("id").equals(targetActivityJSON.getString("id"))) {
+                if (activityJson.getString("id").equals(targetActivityJson.getString("id"))) {
                     if (!daysOfWeek.isEmpty()) {
-                        targetActivityJSON.put("daysOfWeek", new JSONArray(daysOfWeek));
+                        targetActivityJson.put("daysOfWeek", new JSONArray(daysOfWeek));
                     }
 
-                    activitiesJSON.put(i, targetActivityJSON);
-                    saveActivities(activitiesJSON);
+                    activitiesJson.put(i, targetActivityJson);
+                    saveActivities(activitiesJson);
                     return true;
                 }
             }
@@ -146,13 +149,13 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
         }
 
         try {
-            JSONArray activitiesJSON = loadActivities();
-            for (int i = 0; i < activitiesJSON.length(); i++) {
-                JSONObject activityJSON = activitiesJSON.getJSONObject(i);
+            JSONArray activitiesJson = loadActivities();
+            for (int i = 0; i < activitiesJson.length(); i++) {
+                JSONObject activityJson = activitiesJson.getJSONObject(i);
 
-                if (EntitiesJSONConverter.toActivity(activityJSON).getId().equals(activityId)) {
-                    activitiesJSON.remove(i);
-                    saveActivities(activitiesJSON);
+                if (EntitiesJsonConverter.toActivity(activityJson).getId().equals(activityId)) {
+                    activitiesJson.remove(i);
+                    saveActivities(activitiesJson);
                     return true;
                 }
             }
@@ -176,9 +179,9 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
         }
 
         try {
-            JSONArray activitiesJSON = loadActivities();
-            for (int i = 0; i < activitiesJSON.length(); i++) {
-                Activity activity = EntitiesJSONConverter.toActivity(activitiesJSON.getJSONObject(i));
+            JSONArray activitiesJson = loadActivities();
+            for (int i = 0; i < activitiesJson.length(); i++) {
+                Activity activity = EntitiesJsonConverter.toActivity(activitiesJson.getJSONObject(i));
 
                 if (activity.getId().equals(activityId)) {
                     return activity;
@@ -202,9 +205,9 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
         List<Activity> activities = new ArrayList<>();
 
         try {
-            JSONArray activitiesJSON = loadActivities();
-            for (int i = 0; i < activitiesJSON.length(); i++) {
-                Activity activity = EntitiesJSONConverter.toActivity(activitiesJSON.getJSONObject(i));
+            JSONArray activitiesJson = loadActivities();
+            for (int i = 0; i < activitiesJson.length(); i++) {
+                Activity activity = EntitiesJsonConverter.toActivity(activitiesJson.getJSONObject(i));
 
                 if (!activity.getDate().isEmpty()) {
                     activities.add(activity);
@@ -230,14 +233,14 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
         }
 
         try {
-            JSONArray activitiesJSON = loadActivities();
-            for (int i = 0; i < activitiesJSON.length(); i++) {
-                JSONObject activityJSON = activitiesJSON.getJSONObject(i);
+            JSONArray activitiesJson = loadActivities();
+            for (int i = 0; i < activitiesJson.length(); i++) {
+                JSONObject activityJson = activitiesJson.getJSONObject(i);
 
-                if (EntitiesJSONConverter.toActivity(activityJSON).getId().equals(activityId)
-                        && activityJSON.has("daysOfWeek")) {
+                if (EntitiesJsonConverter.toActivity(activityJson).getId().equals(activityId)
+                        && activityJson.has("daysOfWeek")) {
                     List<String> daysOfWeek = new ArrayList<>();
-                    for (Object day: activityJSON.getJSONArray("daysOfWeek").toList()) {
+                    for (Object day : activityJson.getJSONArray("daysOfWeek").toList()) {
                         daysOfWeek.add(day.toString());
                     }
 
@@ -266,14 +269,14 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
         List<Activity> activities = new ArrayList<>();
 
         try {
-            JSONArray activitiesJSON = loadActivities();
-            for (int i = 0; i < activitiesJSON.length(); i++) {
-                JSONObject activityJSON = activitiesJSON.getJSONObject(i);
+            JSONArray activitiesJson = loadActivities();
+            for (int i = 0; i < activitiesJson.length(); i++) {
+                JSONObject activityJson = activitiesJson.getJSONObject(i);
 
-                if (activityJSON.has("daysOfWeek")) {
-                    for (Object day: activityJSON.getJSONArray("daysOfWeek").toList()) {
+                if (activityJson.has("daysOfWeek")) {
+                    for (Object day : activityJson.getJSONArray("daysOfWeek").toList()) {
                         if (day.toString().equals(dayOfWeek)) {
-                            activities.add(EntitiesJSONConverter.toActivity(activityJSON));
+                            activities.add(EntitiesJsonConverter.toActivity(activityJson));
                         }
                     }
                 }
@@ -304,9 +307,9 @@ public class ActivityDataAccess implements ActivityDataAccessInterface {
         List<Activity> activities = new ArrayList<>();
 
         try {
-            JSONArray activitiesJSON = loadActivities();
-            for (int i = 0; i < activitiesJSON.length(); i++) {
-                Activity activity = EntitiesJSONConverter.toActivity(activitiesJSON.getJSONObject(i));
+            JSONArray activitiesJson = loadActivities();
+            for (int i = 0; i < activitiesJson.length(); i++) {
+                Activity activity = EntitiesJsonConverter.toActivity(activitiesJson.getJSONObject(i));
 
                 if (activity.getDate().equals(date)) {
                     activities.add(activity);
